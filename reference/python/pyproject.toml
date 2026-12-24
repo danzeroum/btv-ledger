@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "btv-ledger"
-version = "0.1.0.dev0"
+version = "0.1.1"
 description = "BTV-LEDGER-STD-001: append-only, hash-chained, zero-PII ledger contracts and reference implementation."
 readme = "README.md"
 requires-python = ">=3.11"
