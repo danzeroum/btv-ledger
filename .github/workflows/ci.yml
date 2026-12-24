@@ -20,6 +20,41 @@ jobs:
       - name: Validate schemas and examples
         run: python scripts/validate_examples.py
 
+  lint-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reference/python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package with dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Ruff check
+        run: ruff check .
+      - name: Ruff format check
+        run: ruff format --check .
+      - name: Tests
+        run: pytest -q
+
+  smoke-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install runtime dependencies only and run the smoke test
+        run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install ./reference/python
+          cd /tmp
+          /tmp/clean/bin/python "$GITHUB_WORKSPACE/reference/python/scripts/smoke_install.py"
+
   anti-leak:
     runs-on: ubuntu-latest
     steps:

@@ -1,6 +1,6 @@
 # Provenance and decisions
 
-> Status: record as of 2026-12-23. Facts about reference hosts are **host-reported** by the maintainer and are not independently verified in this repository. Facts marked **(this repo)** can be checked in the standard, the schemas and the examples. This document contains no client, tenant, hostname or infrastructure names.
+> Status: record as of 2026-12-23. Facts about reference hosts are **host-reported** by the maintainer and are not independently verified in this repository. Facts marked **(this repo)** can be checked in the standard, the schemas, the package and the tests. This document contains no client, tenant, hostname or infrastructure names.
 
 ## 1. Provenance
 
@@ -12,9 +12,9 @@
 | Local automation studio (single user, files) | Audit by counters and codes only, owner-only files, cascade deletion of sessions without corrupting the ledger | JSONL store with mode `0600`, file lock and `fsync`; logical erasure by destroying the HMAC secret (L4) |
 | Sibling pillars | A common canonical hash and shared vocabulary | The rules of S5 of `btv-sync` (no `float`, NFC, sorted keys, UTF-8) and `source_pillar` values |
 
-## 2. Vocabulary mapping (proposed, confirmed in Stage 3)
+## 2. Vocabulary mapping
 
-Canonical names are English snake_case. The host adapter, not this repository, translates.
+Canonical names are English snake_case. The host adapter, not this repository, translates. The field-level mapping is in section 4 of `docs/agent-integration-playbook.md`.
 
 | Host term | Canonical |
 |---|---|
@@ -24,30 +24,43 @@ Canonical names are English snake_case. The host adapter, not this repository, t
 | attempts, rejections, fallback flag | `metadata.attempts`, `metadata.rejections`, `metadata.fallback` |
 | subject or session correlation | `metadata.subject_ref` (opaque) |
 
-## 3. Closed decisions (2026-12-23)
+## 3. Closed decisions
 
-| ID | Decision | Recorded in |
-|---|---|---|
-| C1 | The entry envelope is closed: exactly the fields of L1, plus `prev_hash`, `entry_hash` and `hash_algorithm` when stored | STD-001 L1, L2; `entry.v1` |
-| C2 | `subject_ref` lives in `metadata.subject_ref`, not in the envelope | STD-001 L4 |
-| C3 | `entry_hash` covers `prev_hash` and every other field except itself | STD-001 L2 |
-| C4 | Verification checks run in the order `duplicate_seq`, `sequence_gap`, `broken_link`, `hash_mismatch`, then checkpoints | STD-001 L6 |
-| C5 | `ledger_streams` has forced row-level security; the application role has `SELECT`, `INSERT` and `UPDATE` on it, and never `DELETE` or `TRUNCATE` | STD-001 L5 |
-| C6 | The default failure mode is `fail_closed`, and it is mandatory for decision and human-override streams | STD-001 L7 |
-| C7 | Logical erasure is done by destroying the per-tenant or per-session HMAC secret | STD-001 L4 |
-| C8 | A stream policy declares its `event_type` and `outcome` vocabularies and all limits explicitly; the standard sets no defaults | STD-001 L7; `policy.v1` |
-| C9 | A genesis entry (`seq` 1) has an all-zero `prev_hash`, and no other entry may | `entry.v1` |
-| C10 | Schema identifiers use a reserved example domain, not a real host | `schemas/` |
+| ID | Decision | Date | Recorded in |
+|---|---|---|---|
+| C1 | The entry envelope is closed: the fields of L1, plus `prev_hash`, `entry_hash` and `hash_algorithm` when stored | 2026-12-23 | STD-001 L1, L2; `entry.v1` |
+| C2 | `subject_ref` lives in `metadata.subject_ref`, not in the envelope | 2026-12-23 | STD-001 L4 |
+| C3 | `entry_hash` covers `prev_hash` and every other field except itself | 2026-12-23 | STD-001 L2 |
+| C4 | Verification checks run in the order `duplicate_seq`, `sequence_gap`, `broken_link`, `hash_mismatch`, then checkpoints | 2026-12-23 | STD-001 L6 |
+| C5 | `ledger_streams` has forced row-level security; the application role has `SELECT`, `INSERT` and `UPDATE` on it, never `DELETE` or `TRUNCATE` | 2026-12-23 | STD-001 L5 |
+| C6 | The default failure mode is `fail_closed`, and it is mandatory for decision and human-override streams | 2026-12-23 | STD-001 L7 |
+| C7 | Logical erasure is done by destroying the per-tenant or per-session HMAC secret | 2026-12-23 | STD-001 L4 |
+| C8 | A stream policy declares its vocabularies and all limits explicitly; the standard sets no defaults | 2026-12-23 | STD-001 L7; `policy.v1` |
+| C9 | A genesis entry (`seq` 1) has an all-zero `prev_hash`, and no other entry may | 2026-12-23 | `entry.v1`; `models.py` |
+| C10 | Schema identifiers use a reserved example domain, not a real host | 2026-12-23 | `schemas/` |
+| C11 | The host submits a draft without `seq`; the ledger assigns `seq`, `prev_hash` and `entry_hash` under the stream lock, because only the writer can know the head | 2026-12-23 | STD-001 L1; `EntryDraft` |
+| C12 | A checkpoint signature covers the canonical JSON of every checkpoint field except `signature`, `signature_algorithm` and `key_id` | 2026-12-23 | STD-001 L6 |
+| C13 | An empty chain checked against a checkpoint is `checkpoint_mismatch`; a signed checkpoint checked without a signer is a caller error; an unsigned checkpoint cannot satisfy a signer; a checkpoint may cover a prefix of the chain | 2026-12-23 | STD-001 L6; `verify_chain` |
+| C14 | The package is stricter than the schema: it rejects integral floats such as `1.0` and enforces the 4096-byte `metadata` ceiling and real calendar dates | 2026-12-23 | STD-001 L1; `test_parity.py` |
+| C15 | The reference store scans identifiers and `metadata` values for personal data and secrets before writing, and this is on by default | 2026-12-23 | STD-001 L4; `redaction.py` |
+| C16 | The JSONL store is POSIX only, keeps checkpoints in a sibling file, refuses an existing file that other users can access, and fails closed on an incomplete last line | 2026-12-23 | STD-001 L3; `jsonl_store.py` |
 
-## 4. Open decisions before `v0.1.0`
+## 4. Decisions from Stage 1 closed in Stage 3
+
+| ID | Outcome |
+|---|---|
+| O1 | Closed for `v0.1.0`: `redaction.py` is an independent implementation (check-digit CPF and CNPJ, Luhn cards, e-mail, separated phone numbers, URL credentials and secret tokens). It imports nothing from other pillars. Shared test vectors across pillars remain open as O5. |
+| O2 | Closed: the standard-library JSONL store is part of `v0.1.0`. |
+| O3 | Closed: `CheckpointSigner` is a `Protocol`; `HmacSha256Signer` is the standard-library reference; `ed25519` is allowed by the contract and implemented by the host, so the package adds no dependency. |
+| O4 | Closed: the field-level mapping is section 4 of `docs/agent-integration-playbook.md`. |
+
+## 5. Open decisions
 
 | ID | Item | Where it closes |
 |---|---|---|
-| O1 | Alignment of redaction with item O1 of `btv-guard` (convergence across pillars) | Stage 3 |
-| O2 | A local JSONL store in the standard library only (`0600`, file lock, `fsync`) is part of `v0.1.0` | Stage 3 |
-| O3 | `CheckpointSigner` as a `Protocol`, with an `hmac-sha256` signer from the standard library in `v0.1.0`; `ed25519` is allowed by the contract and implemented by the host, with no new runtime dependency | Stage 3 |
-| O4 | Field-level mapping from each host's legacy ledger to the envelope | Stage 3 playbook |
+| O5 | Shared redaction test vectors across `btv-guard`, `btv-sync` and `btv-ledger`, so validators do not diverge | After `v0.1.0` |
+| O6 | Whether the store enforces membership of `event_type` and `outcome` in a `LedgerPolicy`, and the `failure_mode` behavior. In `v0.1.0` of the JSONL store the host applies the policy. | Stage 4, with the SQL store |
 
-## 5. What the schemas cannot express
+## 6. What the schemas cannot express
 
-JSON Schema cannot tell `1.0` from `1`, cannot measure the 4096-byte ceiling of `metadata`, cannot check that `event_type` and `outcome` belong to a stream policy, and cannot compare fields across documents (for example `entry_count` against `last_seq`). The package enforces these in Stage 3. `scripts/validate_examples.py` also recomputes `entry_hash` and the chain of the example entries, so the examples stay consistent with L2.
+JSON Schema cannot tell `1.0` from `1`, cannot measure the 4096-byte ceiling of `metadata`, cannot check that `event_type` and `outcome` belong to a stream policy, and cannot compare fields across documents (for example `entry_count` against `last_seq`). The package enforces the first two and the cross-field rules of `verify_chain`; membership in a policy is O6. `scripts/validate_examples.py` also recomputes `entry_hash` and the chain of the example entries.
