@@ -42,6 +42,10 @@ TEST_DB = "btv_ledger_test"
 OWNER_PASSWORD = "owner_pw"
 SVC_PASSWORD = "svc_pw"
 
+REQUIRE_POSTGRES = os.environ.get("BTV_REQUIRE_POSTGRES") == "1"
+if REQUIRE_POSTGRES and not ADMIN_DSN:
+    raise RuntimeError("BTV_REQUIRE_POSTGRES=1 but BTV_LEDGER_TEST_PG_DSN is not set")
+
 pytestmark = pytest.mark.skipif(not ADMIN_DSN, reason="BTV_LEDGER_TEST_PG_DSN is not set")
 
 
@@ -312,7 +316,7 @@ def _seed_stream(
     return entries
 
 
-def test_scram_is_active() -> None:
+def test_scram_is_active(database: None) -> None:
     with _connect(_admin_dsn()) as admin:
         assert admin.execute("SHOW password_encryption").fetchone()[0] == "scram-sha-256"
     with _connect(_dsn("btv_ledger_svc", SVC_PASSWORD, TEST_DB)) as svc:
@@ -503,3 +507,32 @@ def test_round_trip_with_checkpoint(svc: psycopg.Connection) -> None:
     report = verify_chain(loaded, checkpoint=stored, signer=signer)
     assert report.status is VerificationStatus.VALID
     assert report.checkpoint_verified is True
+
+
+def test_metadata_trigger_rejects_invalid_shapes(svc: psycopg.Connection) -> None:
+    _seed_stream(svc, "tenant-a", "decisions", 1)
+    _set_tenant(svc, "tenant-a")
+    svc.commit()
+    good = _build_chain("tenant-a", "decisions", 1)[0]
+    columns = sql.SQL(", ").join(sql.Identifier(c) for c in _ENTRY_COLUMNS)
+    placeholders = sql.SQL(", ").join(sql.Placeholder() for _ in _ENTRY_COLUMNS)
+    bad_metadata = [
+        {f"key_{n}": n for n in range(33)},
+        {"nested": {"a": 1}},
+        {"items": [1, 2]},
+        {"ratio": 1.5},
+        {"Bad-Key": 1},
+        {"long_text": "x" * 257},
+    ]
+    for offset, metadata in enumerate(bad_metadata, start=2):
+        record = to_document(good)
+        record.update(seq=offset, prev_hash=good.entry_hash, metadata=metadata)
+        with pytest.raises(psycopg.errors.CheckViolation):
+            svc.execute(
+                sql.SQL("INSERT INTO btv_ledger.ledger_entries ({}) VALUES ({})").format(
+                    columns, placeholders
+                ),
+                _entry_row(record),
+            )
+        svc.rollback()
+        _set_tenant(svc, "tenant-a")

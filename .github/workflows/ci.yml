@@ -82,6 +82,7 @@ jobs:
           pip install -e "reference/python[dev,postgres]"
       - name: Run the PostgreSQL 16 RLS and concurrency tests
         env:
+          BTV_REQUIRE_POSTGRES: "1"
           BTV_LEDGER_TEST_PG_DSN: postgresql://postgres:postgres@localhost:5432/postgres
         run: pytest -v reference/python/tests/test_sql_rls.py
 

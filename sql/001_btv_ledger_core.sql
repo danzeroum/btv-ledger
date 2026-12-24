@@ -139,3 +139,42 @@ DROP TRIGGER IF EXISTS trg_ledger_streams_guard ON btv_ledger.ledger_streams;
 CREATE TRIGGER trg_ledger_streams_guard
     BEFORE UPDATE OR DELETE ON btv_ledger.ledger_streams
     FOR EACH ROW EXECUTE FUNCTION btv_ledger.guard_stream_update();
+
+-- L1.5: metadata parity with the JSON Schema and the Python model. A trigger is used
+-- because CHECK constraints cannot contain subqueries. Raises check_violation (23514).
+CREATE OR REPLACE FUNCTION btv_ledger.validate_entry_metadata()
+    RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path = pg_catalog, btv_ledger
+AS $$
+DECLARE
+    item record;
+BEGIN
+    IF jsonb_typeof(NEW.metadata) IS DISTINCT FROM 'object' THEN
+        RAISE EXCEPTION 'metadata must be a JSON object' USING ERRCODE = '23514';
+    END IF;
+    IF (SELECT count(*) FROM jsonb_object_keys(NEW.metadata)) > 32 THEN
+        RAISE EXCEPTION 'metadata has more than 32 keys' USING ERRCODE = '23514';
+    END IF;
+    FOR item IN SELECT key, value FROM jsonb_each(NEW.metadata) LOOP
+        IF item.key !~ '^[a-z][a-z0-9_]{0,63}$' THEN
+            RAISE EXCEPTION 'metadata keys must be snake_case codes' USING ERRCODE = '23514';
+        END IF;
+        IF jsonb_typeof(item.value) NOT IN ('string', 'number', 'boolean', 'null') THEN
+            RAISE EXCEPTION 'metadata values must be scalar' USING ERRCODE = '23514';
+        END IF;
+        IF jsonb_typeof(item.value) = 'number' AND item.value::text !~ '^-?[0-9]+$' THEN
+            RAISE EXCEPTION 'metadata numbers must be integers' USING ERRCODE = '23514';
+        END IF;
+        IF jsonb_typeof(item.value) = 'string' AND length(item.value #>> '{}') > 256 THEN
+            RAISE EXCEPTION 'metadata string value is too long' USING ERRCODE = '23514';
+        END IF;
+    END LOOP;
+    RETURN NEW;
+END
+$$;
+
+DROP TRIGGER IF EXISTS trg_ledger_entries_metadata ON btv_ledger.ledger_entries;
+CREATE TRIGGER trg_ledger_entries_metadata
+    BEFORE INSERT ON btv_ledger.ledger_entries
+    FOR EACH ROW EXECUTE FUNCTION btv_ledger.validate_entry_metadata();
