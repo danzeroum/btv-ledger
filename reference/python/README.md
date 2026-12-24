@@ -13,8 +13,12 @@ pip install ".[dev]"   # pytest, jsonschema, ruff
 
 ```python
 from btv_ledger import (
-    GENESIS_PREV_HASH, EntryDraft, HmacSha256Signer,
-    build_checkpoint, build_entry, verify_chain,
+    GENESIS_PREV_HASH,
+    EntryDraft,
+    HmacSha256Signer,
+    build_checkpoint,
+    build_entry,
+    verify_chain,
 )
 
 draft = EntryDraft.model_validate({...})  # see examples/ in the repository
