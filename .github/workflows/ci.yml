@@ -33,7 +33,7 @@ jobs:
       - name: Install package with dev dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e ".[dev,postgres]"
       - name: Ruff check
         run: ruff check .
       - name: Ruff format check
@@ -54,6 +54,36 @@ jobs:
           /tmp/clean/bin/pip install ./reference/python
           cd /tmp
           /tmp/clean/bin/python "$GITHUB_WORKSPACE/reference/python/scripts/smoke_install.py"
+
+  postgres-rls:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+          POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package with postgres test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "reference/python[dev,postgres]"
+      - name: Run the PostgreSQL 16 RLS and concurrency tests
+        env:
+          BTV_LEDGER_TEST_PG_DSN: postgresql://postgres:postgres@localhost:5432/postgres
+        run: pytest -v reference/python/tests/test_sql_rls.py
 
   anti-leak:
     runs-on: ubuntu-latest

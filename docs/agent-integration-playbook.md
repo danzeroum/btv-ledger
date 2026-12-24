@@ -13,23 +13,36 @@ How a host plugs `btv-ledger` in. The package is pure: the host supplies the clo
 
 ## 2. Host pattern A: multi-tenant web backend with PostgreSQL
 
-The host implements the `LedgerStore` protocol. The SQL below is illustrative and is not shipped or tested here; tested migrations, row-level security and the concurrency test arrive in Stage 4.
+The host implements the `LedgerStore` protocol. The migrations in `sql/` (`000_roles_template.sql`, `001_btv_ledger_core.sql`, `002_btv_ledger_rls.sql`) create the schema, the tables, the append-only triggers and the fail-closed row-level security. `tests/test_sql_rls.py` proves them against PostgreSQL 16 in CI.
 
 ```python
 class PostgresLedgerStore:
-    """Implements LedgerStore. One transaction per append."""
+    """Implements LedgerStore. One transaction per append, no fork (L3)."""
 
     def append(self, draft: EntryDraft) -> LedgerEntry:
         assert_zero_pii(draft)
         with self._pool.connection() as conn, conn.transaction():
             conn.execute("SELECT set_config('app.current_tenant_id', %s, true)", (draft.tenant_id,))
+            conn.execute(
+                "INSERT INTO btv_ledger.ledger_streams (tenant_id, stream_id) VALUES (%s, %s) "
+                "ON CONFLICT (tenant_id, stream_id) DO NOTHING",
+                (draft.tenant_id, draft.stream_id),
+            )
             head = conn.execute(
-                "SELECT last_seq, head_hash FROM ledger_streams WHERE stream_id = %s FOR UPDATE",
-                (draft.stream_id,),
+                "SELECT last_seq, head_hash FROM btv_ledger.ledger_streams "
+                "WHERE tenant_id = %s AND stream_id = %s FOR UPDATE",
+                (draft.tenant_id, draft.stream_id),
             ).fetchone()
-            # look up idempotency_key here and return the stored entry if it exists
-            seq = head.last_seq + 1 if head else 1
-            prev = head.head_hash if head else GENESIS_PREV_HASH
+            if draft.idempotency_key is not None:
+                existing = conn.execute(
+                    "SELECT * FROM btv_ledger.ledger_entries "
+                    "WHERE tenant_id = %s AND stream_id = %s AND idempotency_key = %s",
+                    (draft.tenant_id, draft.stream_id, draft.idempotency_key),
+                ).fetchone()
+                if existing is not None:
+                    return LedgerEntry.model_validate(existing)
+            seq = head.last_seq + 1
+            prev = head.head_hash if head.last_seq else GENESIS_PREV_HASH
             entry = build_entry(draft, seq=seq, prev_hash=prev)
             # INSERT the entry, then UPDATE ledger_streams with the new head, in this transaction
             return entry
