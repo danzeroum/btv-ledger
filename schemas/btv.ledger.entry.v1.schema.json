@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://btv-ledger.example/schemas/btv.ledger.entry.v1.schema.json",
+  "title": "btv.ledger.entry.v1",
+  "type": "object",
+  "required": ["schema_version", "tenant_id", "stream_id", "seq", "prev_hash", "entry_hash", "hash_algorithm", "occurred_at", "source_pillar", "event_type", "actor_kind", "actor_ref", "outcome", "policy_ref", "metadata"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "tenant_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"},
+    "stream_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"},
+    "seq": {"type": "integer", "minimum": 1},
+    "prev_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "entry_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "hash_algorithm": {"const": "sha256"},
+    "occurred_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"},
+    "source_pillar": {"enum": ["btv-qr", "btv-sync", "btv-guard", "btv-ledger", "host"]},
+    "event_type": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$"},
+    "actor_kind": {"enum": ["system", "human", "external", "unknown"]},
+    "actor_ref": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"},
+    "outcome": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$"},
+    "policy_ref": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"},
+    "metadata": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,63}$"},
+      "additionalProperties": {"type": ["string", "integer", "boolean", "null"], "maxLength": 256}
+    },
+    "idempotency_key": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"},
+    "payload_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "payload_hash_algorithm": {"enum": ["sha256", "hmac-sha256"]}
+  },
+  "dependentRequired": {
+    "payload_hash": ["payload_hash_algorithm"],
+    "payload_hash_algorithm": ["payload_hash"]
+  },
+  "if": {"properties": {"seq": {"const": 1}}, "required": ["seq"]},
+  "then": {"properties": {"prev_hash": {"const": "0000000000000000000000000000000000000000000000000000000000000000"}}},
+  "else": {"properties": {"prev_hash": {"not": {"const": "0000000000000000000000000000000000000000000000000000000000000000"}}}}
+}

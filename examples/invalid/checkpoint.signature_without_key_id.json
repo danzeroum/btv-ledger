@@ -1,0 +1,1 @@
+{"schema_version": 1, "tenant_id": "tenant-a", "stream_id": "decisions-main", "last_seq": 2, "head_hash": "76ca1bffa2e4b7fb4ca042ee25efdba2d07417133447a208ce97d7f905bb11f9", "entry_count": 2, "anchored_at": "2026-01-15T12:01:00Z", "hash_algorithm": "sha256", "signature": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd", "signature_algorithm": "hmac-sha256"}
