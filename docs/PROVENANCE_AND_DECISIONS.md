@@ -54,13 +54,19 @@ Canonical names are English snake_case. The host adapter, not this repository, t
 | O3 | Closed: `CheckpointSigner` is a `Protocol`; `HmacSha256Signer` is the standard-library reference; `ed25519` is allowed by the contract and implemented by the host, so the package adds no dependency. |
 | O4 | Closed: the field-level mapping is section 4 of `docs/agent-integration-playbook.md`. |
 
-## 5. Open decisions
+## 5. Decisions from Stage 1/3 closed in Stage 4
+
+| ID | Outcome |
+|---|---|
+| O6 | Closed: the SQL store does not enforce membership of `event_type` and `outcome` in a `LedgerPolicy` and does not apply `failure_mode` in `v0.1.0`. The standard keeps that responsibility on the host (L7.1, L7.6); the store enforces structure, closed vocabularies and integrity only. A future `btv_ledger.ledger_policies` table can close this after `v0.1.0`. |
+
+## 6. Open decisions
 
 | ID | Item | Where it closes |
 |---|---|---|
 | O5 | Shared redaction test vectors across `btv-guard`, `btv-sync` and `btv-ledger`, so validators do not diverge | After `v0.1.0` |
-| O6 | Whether the store enforces membership of `event_type` and `outcome` in a `LedgerPolicy`, and the `failure_mode` behavior. In `v0.1.0` of the JSONL store the host applies the policy. | Stage 4, with the SQL store |
+| O7 | A `btv_ledger.ledger_policies` table and store-level enforcement of policy vocabulary membership and `failure_mode` | After `v0.1.0` |
 
-## 6. What the schemas cannot express
+## 7. What the schemas cannot express
 
-JSON Schema cannot tell `1.0` from `1`, cannot measure the 4096-byte ceiling of `metadata`, cannot check that `event_type` and `outcome` belong to a stream policy, and cannot compare fields across documents (for example `entry_count` against `last_seq`). The package enforces the first two and the cross-field rules of `verify_chain`; membership in a policy is O6. `scripts/validate_examples.py` also recomputes `entry_hash` and the chain of the example entries.
+JSON Schema cannot tell `1.0` from `1`, cannot measure the 4096-byte ceiling of `metadata`, cannot check that `event_type` and `outcome` belong to a stream policy, and cannot compare fields across documents (for example `entry_count` against `last_seq`). The package enforces the first two and the cross-field rules of `verify_chain`; membership in a policy is O7. `scripts/validate_examples.py` also recomputes `entry_hash` and the chain of the example entries.

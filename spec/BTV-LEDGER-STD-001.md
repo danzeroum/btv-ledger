@@ -110,9 +110,9 @@ The core stays pure. The host provides: a store (`LedgerStore`, SQL or local fil
 
 No consensus or network. No storage of prompts, messages or personal data. No search or analytics. No retention policy. No authentication. No legal, notarial or regulatory certification.
 
-## 6. Open decisions before v0.1.0
+## 6. Open decisions
 
-The register of closed and open decisions is `docs/PROVENANCE_AND_DECISIONS.md` (sections 3 to 5). Open items:
+The register of closed and open decisions is `docs/PROVENANCE_AND_DECISIONS.md` (sections 3 to 6). Open items:
 
 1. Shared redaction test vectors across `btv-guard`, `btv-sync` and `btv-ledger` (O5), after `v0.1.0`.
-2. Store-level enforcement of policy vocabulary membership and `failure_mode` (O6), with the SQL store in Stage 4.
+2. A `btv_ledger.ledger_policies` table and store-level enforcement of policy vocabulary membership and `failure_mode` (O7), after `v0.1.0`. In `v0.1.0` the host applies the policy (L7.1, L7.6).
