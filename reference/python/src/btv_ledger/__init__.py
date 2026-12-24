@@ -27,7 +27,7 @@ from btv_ledger.models import (
 from btv_ledger.protocols import CheckpointSigner, LedgerStore, VerificationSink
 from btv_ledger.redaction import Finding, PiiDetected, assert_zero_pii, scan_entry, scan_text
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.1"
 
 __all__ = [
     "GENESIS_PREV_HASH",
