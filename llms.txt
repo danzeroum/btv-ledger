@@ -1,18 +1,21 @@
 # btv-ledger
 
-> Pre-extraction documentation for a Build to Value pillar: an append-only, hash-chained, zero-PII ledger for decisions and audit events, verifiable offline. Draft standard BTV-LEDGER-STD-001. No package code published yet.
+> Pre-extraction documentation and contracts for a Build to Value pillar: an append-only, hash-chained, zero-PII ledger for decisions and audit events, verifiable offline. Draft standard BTV-LEDGER-STD-001. No package code published yet.
 
 ## Read first
 - README.md: analogy, scope, what it is not
 - AGENTS.md: MUST / MUST NOT, package vs. host boundary
 - spec/BTV-LEDGER-STD-001.md: rules L1-L7
 - spec/HOST-OPERATIONS-CHECKLIST.md: host operations
+- schemas/: btv.ledger.entry.v1, checkpoint.v1, verification.v1, policy.v1
+- examples/ and examples/invalid/: synthetic documents that must pass or fail
+- docs/PROVENANCE_AND_DECISIONS.md: provenance, vocabulary mapping, closed and open decisions
 
 ## Key facts
 - One chain per (tenant_id, stream_id); seq starts at 1; the genesis prev_hash is 64 zeros.
-- Entry hash: SHA-256 over canonical JSON (sorted keys, UTF-8 NFC, compact separators, no float).
+- Entry hash: SHA-256 over canonical JSON (sorted keys, UTF-8 NFC, compact separators, no float), including prev_hash.
 - Entries carry no personal data; correlation is by opaque reference or HMAC hash.
 - Append-only is enforced in the database and verified offline.
 - Checkpoints detect truncation; signing goes through a CheckpointSigner interface.
-- Failure policy per stream: fail_closed or degraded_alert.
+- Failure policy per stream: fail_closed (default, mandatory for decisions) or degraded_alert.
 - Interop with other BTV pillars is by contract only.
