@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://btv-ledger.example/schemas/btv.ledger.verification.v1.schema.json",
+  "title": "btv.ledger.verification.v1",
+  "type": "object",
+  "required": ["schema_version", "status", "checked_count", "first_seq", "last_seq", "head_hash", "failed_at_seq", "checkpoint_verified", "verified_at"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "status": {"enum": ["valid", "broken_link", "hash_mismatch", "sequence_gap", "duplicate_seq", "checkpoint_mismatch", "empty"]},
+    "checked_count": {"type": "integer", "minimum": 0},
+    "first_seq": {"type": ["integer", "null"], "minimum": 1},
+    "last_seq": {"type": ["integer", "null"], "minimum": 1},
+    "head_hash": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "failed_at_seq": {"type": ["integer", "null"], "minimum": 1},
+    "checkpoint_verified": {"type": "boolean"},
+    "verified_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "valid"}}, "required": ["status"]},
+      "then": {"properties": {"checked_count": {"minimum": 1}, "first_seq": {"type": "integer"}, "last_seq": {"type": "integer"}, "head_hash": {"type": "string"}, "failed_at_seq": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "empty"}}, "required": ["status"]},
+      "then": {"properties": {"checked_count": {"const": 0}, "first_seq": {"type": "null"}, "last_seq": {"type": "null"}, "head_hash": {"type": "null"}, "failed_at_seq": {"type": "null"}, "checkpoint_verified": {"const": false}}}
+    },
+    {
+      "if": {"properties": {"status": {"enum": ["broken_link", "hash_mismatch", "sequence_gap", "duplicate_seq", "checkpoint_mismatch"]}}, "required": ["status"]},
+      "then": {"properties": {"failed_at_seq": {"type": "integer"}, "checkpoint_verified": {"const": false}}}
+    }
+  ]
+}

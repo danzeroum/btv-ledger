@@ -1,0 +1,1 @@
+{"schema_version": 1, "policy_ref": "policy-telemetry-v1", "stream_id": "telemetry-aux", "failure_mode": "degraded_alert", "event_types": ["counter_flushed"], "outcomes": ["ok"], "checkpoint_interval_entries": 100, "checkpoint_max_age_seconds": 3600, "max_metadata_bytes": 4096, "require_payload_hmac": false}

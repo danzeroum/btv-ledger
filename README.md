@@ -1,6 +1,6 @@
 # btv-ledger
 
-> Standard: `BTV-LEDGER-STD-001` (draft) | Status: pre-extraction, Stage 1 of 4 (documentation only) | License: Apache-2.0
+> Standard: `BTV-LEDGER-STD-001` (draft) | Status: pre-extraction, Stage 2 of 4 (contracts, no package code) | License: Apache-2.0
 
 `btv-ledger` is the append-only, tamper-evident black box of an AI system. Every decision and governance event is written once, linked to the previous one by a hash, and can be checked later, offline, without trusting the system that wrote it.
 
@@ -36,19 +36,21 @@ Interoperability is by contract and vocabulary only (`source_pillar`). No pillar
 | Multi-tenant host (PostgreSQL) | Row-level security with `app.current_tenant_id`; role `btv_ledger_app` |
 | Single-tenant host (local file) | JSONL store with mode `0600`, file lock and `fsync` |
 
-## Planned layout
+## Layout
 
 | Path | Purpose | Stage |
 |---|---|---|
 | `spec/BTV-LEDGER-STD-001.md` | Normative standard (L1-L7) | 1 |
 | `spec/HOST-OPERATIONS-CHECKLIST.md` | One-page host checklist | 1 |
-| `schemas/` | JSON Schemas: entry, checkpoint, verification, policy | 2 |
-| `examples/` | Synthetic valid and invalid documents | 2 |
-| `docs/PROVENANCE_AND_DECISIONS.md` | Origin, mappings, decisions | 2 |
+| `schemas/` | Four JSON Schemas (Draft 2020-12): entry, checkpoint, verification, policy | 2 |
+| `examples/` | Synthetic valid documents; `examples/invalid/` holds documents that must be rejected | 2 |
+| `scripts/validate_examples.py` | Checks the schemas, the examples, and the hash chain of the example entries | 2 |
+| `docs/PROVENANCE_AND_DECISIONS.md` | Origin, vocabulary mapping, closed and open decisions | 2 |
+| `.github/workflows/ci.yml` | Schema validation and anti-leak scan | 2 |
 | `src/btv_ledger/` | Pure Python package | 3 |
 | `sql/` | PostgreSQL 16 migrations | 4 |
 | `tests/` | Unit, tamper and PostgreSQL tests | 3-4 |
 
 ## Status
 
-Stage 1 of 4: normative documentation and repository foundation. There is no package code, no SQL and no schema yet, and no tag.
+Stage 2 of 4: contracts and validation. There is no package code and no SQL yet, and no tag.
