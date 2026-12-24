@@ -1,6 +1,6 @@
 # btv-ledger
 
-> Standard: `BTV-LEDGER-STD-001` (draft) | Status: pre-extraction, Stage 2 of 4 (contracts, no package code) | License: Apache-2.0
+> Standard: `BTV-LEDGER-STD-001` (draft) | Status: pre-extraction, Stage 3 of 4 (Python reference, no SQL) | License: Apache-2.0
 
 `btv-ledger` is the append-only, tamper-evident black box of an AI system. Every decision and governance event is written once, linked to the previous one by a hash, and can be checked later, offline, without trusting the system that wrote it.
 
@@ -12,7 +12,7 @@ It is one pillar of Build to Value (BTV). It composes with the other pillars by 
 - **Chains** entries per `(tenant_id, stream_id)` with a canonical SHA-256 hash and no floating-point numbers (L2).
 - **Prevents forks** under concurrent writes (L3).
 - **Keeps personal data out** by construction and allows logical erasure by destroying a per-tenant secret (L4).
-- **Enforces append-only** at the database layer with row-level security, grants and triggers (L5).
+- **Enforces append-only** at the database layer with row-level security, grants and triggers (L5, Stage 4).
 - **Verifies offline** and detects truncation with checkpoints (L6).
 - **Declares a failure policy** per stream, so a decision is never lost silently (L7).
 
@@ -33,7 +33,7 @@ Interoperability is by contract and vocabulary only (`source_pillar`). No pillar
 | `btv-qr` | `source_pillar = btv-qr`; opaque references; the same `tenant_id` |
 | `btv-sync` | `source_pillar = btv-sync`; the same canonical-hash rules (no `float`, NFC, sorted keys) |
 | `btv-guard` | `source_pillar = btv-guard`; audit event names are carried in `event_type`; no text is ever carried |
-| Multi-tenant host (PostgreSQL) | Row-level security with `app.current_tenant_id`; role `btv_ledger_app` |
+| Multi-tenant host (PostgreSQL) | Row-level security with `app.current_tenant_id`; role `btv_ledger_app` (Stage 4) |
 | Single-tenant host (local file) | JSONL store with mode `0600`, file lock and `fsync` |
 
 ## Layout
@@ -45,12 +45,12 @@ Interoperability is by contract and vocabulary only (`source_pillar`). No pillar
 | `schemas/` | Four JSON Schemas (Draft 2020-12): entry, checkpoint, verification, policy | 2 |
 | `examples/` | Synthetic valid documents; `examples/invalid/` holds documents that must be rejected | 2 |
 | `scripts/validate_examples.py` | Checks the schemas, the examples, and the hash chain of the example entries | 2 |
-| `docs/PROVENANCE_AND_DECISIONS.md` | Origin, vocabulary mapping, closed and open decisions | 2 |
-| `.github/workflows/ci.yml` | Schema validation and anti-leak scan | 2 |
-| `src/btv_ledger/` | Pure Python package | 3 |
-| `sql/` | PostgreSQL 16 migrations | 4 |
-| `tests/` | Unit, tamper and PostgreSQL tests | 3-4 |
+| `docs/PROVENANCE_AND_DECISIONS.md` | Origin, vocabulary mapping, closed and open decisions | 2, 3 |
+| `docs/agent-integration-playbook.md` | How a host plugs the ledger in | 3 |
+| `reference/python/` | Pure Python package, JSONL store and tests | 3 |
+| `.github/workflows/ci.yml` | Schema validation, anti-leak scan, lint and tests, install smoke test | 2, 3 |
+| `sql/` | PostgreSQL 16 migrations and tests | 4 |
 
 ## Status
 
-Stage 2 of 4: contracts and validation. There is no package code and no SQL yet, and no tag.
+Stage 3 of 4: the Python reference package and the local JSONL store are in place, with tests for tampering, truncation, privacy and concurrency. There is no SQL yet and no tag.
